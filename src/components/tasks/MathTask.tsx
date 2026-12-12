@@ -15,6 +15,10 @@ export function MathTask({ durationSec, onComplete, onTickRemaining }: MathTaskP
   const [feedback, setFeedback] = useState<string>('');
 
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTickRemainingRef = useRef(onTickRemaining);
+  onTickRemainingRef.current = onTickRemaining;
   const problemRef = useRef<MathProblemSpec>(problem);
   const shownAtRef = useRef<number>(performance.now());
   const startAtRef = useRef<number>(performance.now());
@@ -31,7 +35,7 @@ export function MathTask({ durationSec, onComplete, onTickRemaining }: MathTaskP
     if (finishedRef.current) return;
     finishedRef.current = true;
     const s = statsRef.current;
-    onComplete({
+    onCompleteRef.current({
       attempted: s.attempted,
       correct: s.correct,
       wrong: s.wrong,
@@ -39,7 +43,7 @@ export function MathTask({ durationSec, onComplete, onTickRemaining }: MathTaskP
       medianRtMs: median(s.rtsMs),
       durationSec,
     });
-  }, [durationSec, onComplete]);
+  }, [durationSec]);
 
   const handleChoice = useCallback((choiceValue: number) => {
     if (finishedRef.current) return;
@@ -68,12 +72,12 @@ export function MathTask({ durationSec, onComplete, onTickRemaining }: MathTaskP
   useEffect(() => {
     startAtRef.current = performance.now();
     shownAtRef.current = performance.now();
-    onTickRemaining(durationSec);
+    onTickRemainingRef.current(durationSec);
 
     const interval = window.setInterval(() => {
       const elapsedSec = (performance.now() - startAtRef.current) / 1000;
       const rem = Math.max(0, Math.ceil(durationSec - elapsedSec));
-      onTickRemaining(rem);
+      onTickRemainingRef.current(rem);
       if (elapsedSec >= durationSec) {
         finishTask();
       }
@@ -98,7 +102,7 @@ export function MathTask({ durationSec, onComplete, onTickRemaining }: MathTaskP
       window.clearInterval(interval);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [durationSec, finishTask, handleChoice, onTickRemaining]);
+  }, [durationSec, finishTask, handleChoice]);
 
   return (
     <div className="task-card">

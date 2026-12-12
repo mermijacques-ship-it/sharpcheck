@@ -21,6 +21,10 @@ export function GoNoGoTask({ durationSec, onComplete, onTickRemaining }: GoNoGoT
 
   const mountedRef = useRef(true);
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTickRemainingRef = useRef(onTickRemaining);
+  onTickRemainingRef.current = onTickRemaining;
   const trialsRef = useRef<GoNoGoTrialSpec[]>([]);
   const indexRef = useRef<number>(0);
   const respondedRef = useRef<boolean>(false);
@@ -51,7 +55,7 @@ export function GoNoGoTask({ durationSec, onComplete, onTickRemaining }: GoNoGoT
     finishedRef.current = true;
     clearStepTimer();
     const s = statsRef.current;
-    onComplete({
+    onCompleteRef.current({
       goTotal: s.goTotal,
       goHits: s.goHits,
       goOmissions: s.goOmissions,
@@ -62,7 +66,7 @@ export function GoNoGoTask({ durationSec, onComplete, onTickRemaining }: GoNoGoT
       medianGoRtMs: median(s.goRtsMs),
       durationSec,
     });
-  }, [durationSec, onComplete]);
+  }, [durationSec]);
 
   const advanceTrial = useCallback(() => {
     if (!mountedRef.current || finishedRef.current) return;
@@ -134,12 +138,15 @@ export function GoNoGoTask({ durationSec, onComplete, onTickRemaining }: GoNoGoT
     const estimatedCount = Math.max(18, Math.round(durationSec / 2.2));
     trialsRef.current = generateGoNoGoTrials(estimatedCount);
     setProgress({ done: 0, total: estimatedCount });
-    onTickRemaining(durationSec);
+    onTickRemainingRef.current(durationSec);
     advanceTrial();
 
     const interval = window.setInterval(() => {
       const elapsedSec = (performance.now() - startAtRef.current) / 1000;
-      onTickRemaining(Math.max(0, Math.ceil(durationSec - elapsedSec)));
+      onTickRemainingRef.current(Math.max(0, Math.ceil(durationSec - elapsedSec)));
+      if ((elapsedSec >= durationSec && !stimActiveRef.current) || elapsedSec >= durationSec + 1.2) {
+        finishTask();
+      }
     }, 250);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -157,7 +164,7 @@ export function GoNoGoTask({ durationSec, onComplete, onTickRemaining }: GoNoGoT
       window.removeEventListener('keydown', onKeyDown);
       clearStepTimer();
     };
-  }, [advanceTrial, durationSec, handleAction, onTickRemaining]);
+  }, [advanceTrial, durationSec, finishTask, handleAction]);
 
   return (
     <div className="task-card">

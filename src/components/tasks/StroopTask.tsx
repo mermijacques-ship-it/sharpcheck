@@ -20,6 +20,10 @@ export function StroopTask({ durationSec, onComplete, onTickRemaining }: StroopT
   const [feedback, setFeedback] = useState<string>('');
 
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTickRemainingRef = useRef(onTickRemaining);
+  onTickRemainingRef.current = onTickRemaining;
   const trialRef = useRef<StroopTrialSpec>(trial);
   const shownAtRef = useRef<number>(performance.now());
   const startAtRef = useRef<number>(performance.now());
@@ -44,7 +48,7 @@ export function StroopTask({ durationSec, onComplete, onTickRemaining }: StroopT
     const stroopEffectMs =
       medCong > 0 && medIncong > 0 ? Math.max(0, medIncong - medCong) : 0;
 
-    onComplete({
+    onCompleteRef.current({
       totalTrials: s.totalTrials,
       correctTrials: s.correctTrials,
       congruentTotal: s.congruentTotal,
@@ -56,7 +60,7 @@ export function StroopTask({ durationSec, onComplete, onTickRemaining }: StroopT
       stroopEffectMs,
       durationSec,
     });
-  }, [durationSec, onComplete]);
+  }, [durationSec]);
 
   const handleAnswer = useCallback((choiceId: StroopColorId) => {
     if (finishedRef.current) return;
@@ -94,12 +98,12 @@ export function StroopTask({ durationSec, onComplete, onTickRemaining }: StroopT
   useEffect(() => {
     startAtRef.current = performance.now();
     shownAtRef.current = performance.now();
-    onTickRemaining(durationSec);
+    onTickRemainingRef.current(durationSec);
 
     const interval = window.setInterval(() => {
       const elapsedSec = (performance.now() - startAtRef.current) / 1000;
       const rem = Math.max(0, Math.ceil(durationSec - elapsedSec));
-      onTickRemaining(rem);
+      onTickRemainingRef.current(rem);
       if (elapsedSec >= durationSec) {
         finishTask();
       }
@@ -121,7 +125,7 @@ export function StroopTask({ durationSec, onComplete, onTickRemaining }: StroopT
       window.clearInterval(interval);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [durationSec, finishTask, handleAnswer, onTickRemaining]);
+  }, [durationSec, finishTask, handleAnswer]);
 
   return (
     <div className="task-card">

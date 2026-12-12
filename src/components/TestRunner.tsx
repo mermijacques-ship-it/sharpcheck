@@ -245,6 +245,7 @@ export function TestRunner({
           <>
             {currentTaskId === 'pvt' && (
               <PvtTask
+                key={`${currentTaskId}-${stepIndex}`}
                 durationSec={taskDurationSec}
                 onTickRemaining={setRemainingSec}
                 onComplete={(m) => handleTaskComplete(m, scorePvt(m, device))}
@@ -252,6 +253,7 @@ export function TestRunner({
             )}
             {currentTaskId === 'gonogo' && (
               <GoNoGoTask
+                key={`${currentTaskId}-${stepIndex}`}
                 durationSec={taskDurationSec}
                 onTickRemaining={setRemainingSec}
                 onComplete={(m) => handleTaskComplete(m, scoreGoNoGo(m, device))}
@@ -259,6 +261,7 @@ export function TestRunner({
             )}
             {currentTaskId === 'nback' && (
               <NBackTask
+                key={`${currentTaskId}-${stepIndex}`}
                 durationSec={taskDurationSec}
                 onTickRemaining={setRemainingSec}
                 onComplete={(m) => handleTaskComplete(m, scoreNBack(m))}
@@ -266,6 +269,7 @@ export function TestRunner({
             )}
             {currentTaskId === 'stroop' && (
               <StroopTask
+                key={`${currentTaskId}-${stepIndex}`}
                 durationSec={taskDurationSec}
                 onTickRemaining={setRemainingSec}
                 onComplete={(m) => handleTaskComplete(m, scoreStroop(m, device))}
@@ -273,6 +277,7 @@ export function TestRunner({
             )}
             {currentTaskId === 'math' && (
               <MathTask
+                key={`${currentTaskId}-${stepIndex}`}
                 durationSec={taskDurationSec}
                 onTickRemaining={setRemainingSec}
                 onComplete={(m) => handleTaskComplete(m, scoreMath(m))}

@@ -606,8 +606,9 @@ button {
 }
 
 .pvt-pad.is-ready {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: var(--accent-emerald);
+  background: var(--accent-emerald);
+  border-color: #6EE7B7;
+  color: #04130D;
 }
 
 .pvt-pad.is-false {

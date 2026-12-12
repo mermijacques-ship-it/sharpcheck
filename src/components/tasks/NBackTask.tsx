@@ -21,6 +21,10 @@ export function NBackTask({ durationSec, onComplete, onTickRemaining }: NBackTas
 
   const mountedRef = useRef(true);
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTickRemainingRef = useRef(onTickRemaining);
+  onTickRemainingRef.current = onTickRemaining;
   const stepsRef = useRef<NBackStepSpec[]>([]);
   const currentIndexRef = useRef<number>(0);
   const stepShownAtRef = useRef<number>(0);
@@ -50,7 +54,7 @@ export function NBackTask({ durationSec, onComplete, onTickRemaining }: NBackTas
     clearAllTimers();
     const total = stepsRef.current.length;
     const s = statsRef.current;
-    onComplete({
+    onCompleteRef.current({
       totalSteps: total,
       scoredSteps: Math.max(0, total - 2),
       targetsTotal: s.targetsTotal,
@@ -62,7 +66,7 @@ export function NBackTask({ durationSec, onComplete, onTickRemaining }: NBackTas
       medianHitRtMs: median(s.hitRtsMs),
       durationSec,
     });
-  }, [durationSec, onComplete]);
+  }, [durationSec]);
 
   const runStep = useCallback(
     (idx: number) => {
@@ -137,12 +141,12 @@ export function NBackTask({ durationSec, onComplete, onTickRemaining }: NBackTas
     const stepCount = Math.max(16, Math.round((durationSec * 1000) / (ON_MS + OFF_MS)));
     stepsRef.current = generateNBackSequence(stepCount);
     setTotalSteps(stepCount);
-    onTickRemaining(durationSec);
+    onTickRemainingRef.current(durationSec);
     runStep(0);
 
     const interval = window.setInterval(() => {
       const elapsedSec = (performance.now() - startAtRef.current) / 1000;
-      onTickRemaining(Math.max(0, Math.ceil(durationSec - elapsedSec)));
+      onTickRemainingRef.current(Math.max(0, Math.ceil(durationSec - elapsedSec)));
     }, 250);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -160,7 +164,7 @@ export function NBackTask({ durationSec, onComplete, onTickRemaining }: NBackTas
       window.removeEventListener('keydown', onKeyDown);
       clearAllTimers();
     };
-  }, [durationSec, handleMatchTap, onTickRemaining, runStep]);
+  }, [durationSec, handleMatchTap, runStep]);
 
   return (
     <div className="task-card">

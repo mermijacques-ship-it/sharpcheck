@@ -19,6 +19,10 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
 
   const mountedRef = useRef(true);
   const finishedRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const onTickRemainingRef = useRef(onTickRemaining);
+  onTickRemainingRef.current = onTickRemaining;
   const phaseRef = useRef<Phase>('waiting');
   const stimStartRef = useRef<number>(0);
   const taskStartRef = useRef<number>(performance.now());
@@ -56,7 +60,7 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
     const slowest10PctRtMs =
       sorted.length > 0 ? mean(sorted.slice(0, slowestCount)) : 0;
 
-    onComplete({
+    onCompleteRef.current({
       trialCount: trialCountRef.current,
       validRtsMs: rts,
       medianRtMs: median(rts),
@@ -66,7 +70,7 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
       falseStarts: falseStartsRef.current,
       durationSec,
     });
-  }, [durationSec, onComplete]);
+  }, [durationSec]);
 
   const scheduleNextStimulus = useCallback(() => {
     if (!mountedRef.current || finishedRef.current) return;
@@ -151,13 +155,13 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
   useEffect(() => {
     mountedRef.current = true;
     taskStartRef.current = performance.now();
-    onTickRemaining(durationSec);
+    onTickRemainingRef.current(durationSec);
     scheduleNextStimulus();
 
     const interval = window.setInterval(() => {
       const elapsedSec = (performance.now() - taskStartRef.current) / 1000;
       const rem = Math.max(0, Math.ceil(durationSec - elapsedSec));
-      onTickRemaining(rem);
+      onTickRemainingRef.current(rem);
       if (elapsedSec >= durationSec) {
         finishTask();
       }
@@ -178,7 +182,7 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
       window.removeEventListener('keydown', onKeyDown);
       clearWaitAndRaf();
     };
-  }, [durationSec, finishTask, handleTap, onTickRemaining, scheduleNextStimulus]);
+  }, [durationSec, finishTask, handleTap, scheduleNextStimulus]);
 
   return (
     <div className="task-card">
@@ -208,10 +212,10 @@ export function PvtTask({ durationSec, onComplete, onTickRemaining }: PvtTaskPro
 
         {phase === 'stimulus' && (
           <>
-            <span style={{ fontSize: '1rem', fontWeight: 750, color: '#6EE7B7' }}>
+            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#04130D' }}>
               MAINTENANT !
             </span>
-            <span className="pvt-timer-readout mono" style={{ color: 'var(--accent-emerald)' }}>
+            <span className="pvt-timer-readout mono" style={{ color: '#04130D' }}>
               {liveMs} ms
             </span>
           </>
