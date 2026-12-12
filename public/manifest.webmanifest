@@ -1,0 +1,19 @@
+{
+  "name": "SharpCheck — Test de Lucidité Quotidien",
+  "short_name": "SharpCheck",
+  "description": "Batterie cognitive de 10 minutes pour mesurer ta lucidité quotidienne, ta vigilance et ton contrôle d'impulsivité.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0F17",
+  "theme_color": "#0B0F17",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

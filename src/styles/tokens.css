@@ -1,0 +1,31 @@
+:root {
+  --bg-base: #0B0F17;
+  --bg-surface: #131A26;
+  --bg-elevated: #192232;
+  --bg-hover: #212C40;
+  --border-subtle: #1E293B;
+  --border-strong: #2E3C54;
+
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+
+  --accent-emerald: #10B981;
+  --accent-emerald-dim: rgba(16, 185, 129, 0.14);
+  --accent-sky: #38BDF8;
+  --accent-sky-dim: rgba(56, 189, 248, 0.14);
+  --accent-amber: #F59E0B;
+  --accent-amber-dim: rgba(245, 158, 11, 0.15);
+  --accent-coral: #F43F5E;
+  --accent-coral-dim: rgba(244, 63, 94, 0.15);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --shadow-card: 0 8px 24px rgba(2, 6, 23, 0.35);
+  --shadow-elevated: 0 14px 34px rgba(2, 6, 23, 0.5);
+
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace;
+}
