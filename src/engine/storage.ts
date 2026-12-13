@@ -1,6 +1,7 @@
-import type { DeviceType, SessionRecord, StoreData } from '../types';
+import type { CheckInData, DeviceType, SessionRecord, StoreData } from '../types';
 
 export const STORAGE_KEY = 'sharpcheck_store_v1';
+export const PATCH_2026_12_12_13_ID = 'patch_2026_12_12_13_caffeine_mph';
 
 const EMPTY_STORE: StoreData = {
   version: 1,
@@ -24,6 +25,63 @@ export function detectDeviceType(): DeviceType {
   return coarsePointer || touchCapable ? 'mobile' : 'desktop';
 }
 
+export function applyStoreMigrations(store: StoreData): {
+  store: StoreData;
+  changed: boolean;
+} {
+  const applied = store.appliedMigrations ?? [];
+  if (applied.includes(PATCH_2026_12_12_13_ID)) {
+    return { store, changed: false };
+  }
+
+  let anyPatched = false;
+  const sessions = store.sessions.map((s) => {
+    if (s.mode !== 'official' || !s.checkIn) return s;
+    if (s.checkIn.methylphenidateMg !== undefined) return s;
+
+    if (s.dateKey === '2026-12-12') {
+      anyPatched = true;
+      return {
+        ...s,
+        checkIn: {
+          ...s.checkIn,
+          caffeine: 0 as const,
+          methylphenidateMg: 54,
+          methylphenidateHoursAgo: 3.5,
+        },
+      };
+    }
+
+    if (s.dateKey === '2026-12-13') {
+      anyPatched = true;
+      return {
+        ...s,
+        checkIn: {
+          ...s.checkIn,
+          caffeine: 0 as const,
+          methylphenidateMg: 54,
+          methylphenidateHoursAgo: 2.5,
+        },
+      };
+    }
+
+    return s;
+  });
+
+  if (!anyPatched) {
+    return { store, changed: false };
+  }
+
+  return {
+    store: {
+      ...store,
+      sessions,
+      appliedMigrations: [...applied, PATCH_2026_12_12_13_ID],
+    },
+    changed: true,
+  };
+}
+
 export function loadStore(): StoreData {
   if (typeof window === 'undefined') return EMPTY_STORE;
   try {
@@ -31,10 +89,18 @@ export function loadStore(): StoreData {
     if (!raw) return EMPTY_STORE;
     const parsed = JSON.parse(raw) as Partial<StoreData>;
     if (parsed && parsed.version === 1 && Array.isArray(parsed.sessions)) {
-      return {
+      const base: StoreData = {
         version: 1,
         sessions: parsed.sessions.filter(isValidSessionRecord),
+        appliedMigrations: Array.isArray(parsed.appliedMigrations)
+          ? parsed.appliedMigrations.filter((m): m is string => typeof m === 'string')
+          : undefined,
       };
+      const migrated = applyStoreMigrations(base);
+      if (migrated.changed) {
+        saveStore(migrated.store);
+      }
+      return migrated.store;
     }
     return EMPTY_STORE;
   } catch {
@@ -111,6 +177,23 @@ export function addSessionToStore(
   const next: StoreData = {
     version: 1,
     sessions: [session, ...store.sessions].sort((a, b) => b.timestamp - a.timestamp),
+    appliedMigrations: store.appliedMigrations,
+  };
+  saveStore(next);
+  return next;
+}
+
+export function updateSessionCheckIn(
+  store: StoreData,
+  sessionId: string,
+  checkIn: CheckInData,
+): StoreData {
+  const sessions = store.sessions.map((s) =>
+    s.id === sessionId ? { ...s, checkIn } : s,
+  );
+  const next: StoreData = {
+    ...store,
+    sessions,
   };
   saveStore(next);
   return next;
@@ -194,7 +277,11 @@ export function parseAndMergeImportJson(
   }
 
   merged.sort((a, b) => b.timestamp - a.timestamp);
-  const nextStore: StoreData = { version: 1, sessions: merged };
+  const nextStore: StoreData = {
+    version: 1,
+    sessions: merged,
+    appliedMigrations: existingStore.appliedMigrations,
+  };
   return { store: nextStore, addedCount, skippedCount };
 }
 
@@ -212,6 +299,8 @@ export function exportSessionsCsv(sessions: readonly SessionRecord[]): string {
     'calcul',
     'sommeil_h',
     'cafeine',
+    'methylphenidate_mg',
+    'methylphenidate_h_ago',
     'ressenti_1_5',
     'pvt_median_ms',
     'pvt_lapses',
@@ -242,6 +331,8 @@ export function exportSessionsCsv(sessions: readonly SessionRecord[]): string {
         s.scores.math ?? '',
         s.checkIn?.sleepHours ?? '',
         s.checkIn?.caffeine ?? '',
+        s.checkIn?.methylphenidateMg ?? '',
+        s.checkIn?.methylphenidateHoursAgo ?? '',
         s.checkIn?.subjectiveSharpness ?? '',
         s.raw.pvt ? Math.round(s.raw.pvt.medianRtMs) : '',
         s.raw.pvt ? s.raw.pvt.lapses : '',

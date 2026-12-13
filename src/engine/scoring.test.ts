@@ -9,6 +9,7 @@ import {
   computeBaseline,
   computeCorrelations,
   computeGlobalScore,
+  formatHoursFrench,
   getSharpnessVerdict,
   scoreGoNoGo,
   scoreMath,
@@ -17,13 +18,16 @@ import {
   scoreStroop,
 } from './scoring';
 import {
+  PATCH_2026_12_12_13_ID,
   addSessionToStore,
+  applyStoreMigrations,
   computeStreak,
   exportSessionsCsv,
   exportStoreJson,
   getLocalDateKey,
   hasOfficialSessionToday,
   parseAndMergeImportJson,
+  updateSessionCheckIn,
 } from './storage';
 import type { SessionRecord, StoreData } from '../types';
 
@@ -354,5 +358,62 @@ describe('Baseline, verdicts, verrouillage quotidien et import/export', () => {
 
     const csv = exportSessionsCsv([s1, s2]);
     expect(csv.split('\n')).toHaveLength(3);
+  });
+
+  it('applique la migration 12/12 et 13/12 de manière idempotente, édite un check-in et calcule les corrélations méthylphénidate', () => {
+    expect(formatHoursFrench(2.5)).toBe('2h30');
+    expect(formatHoursFrench(3)).toBe('3h');
+
+    const dec12 = makeSession({
+      id: 'dec12',
+      dateKey: '2026-12-12',
+      globalScore: 84,
+      checkIn: { sleepHours: 7.5, caffeine: 1, subjectiveSharpness: 4 },
+    });
+    const dec13 = makeSession({
+      id: 'dec13',
+      dateKey: '2026-12-13',
+      globalScore: 86,
+      checkIn: { sleepHours: 8, caffeine: 1, subjectiveSharpness: 4 },
+    });
+
+    const firstPass = applyStoreMigrations({ version: 1, sessions: [dec12, dec13] });
+    expect(firstPass.changed).toBe(true);
+    expect(firstPass.store.appliedMigrations).toContain(PATCH_2026_12_12_13_ID);
+
+    const patched12 = firstPass.store.sessions.find((s) => s.id === 'dec12')!;
+    const patched13 = firstPass.store.sessions.find((s) => s.id === 'dec13')!;
+    expect(patched12.checkIn).toMatchObject({
+      caffeine: 0,
+      methylphenidateMg: 54,
+      methylphenidateHoursAgo: 3.5,
+    });
+    expect(patched13.checkIn).toMatchObject({
+      caffeine: 0,
+      methylphenidateMg: 54,
+      methylphenidateHoursAgo: 2.5,
+    });
+
+    const secondPass = applyStoreMigrations(firstPass.store);
+    expect(secondPass.changed).toBe(false);
+
+    const edited = updateSessionCheckIn(firstPass.store, 'dec12', {
+      sleepHours: 7,
+      caffeine: 0,
+      methylphenidateMg: 36,
+      methylphenidateHoursAgo: 4,
+      subjectiveSharpness: 3,
+    });
+    expect(edited.sessions.find((s) => s.id === 'dec12')?.globalScore).toBe(84);
+    expect(edited.sessions.find((s) => s.id === 'dec12')?.checkIn?.methylphenidateMg).toBe(36);
+
+    const corr = computeCorrelations(edited.sessions);
+    expect(corr.methylphenidateDose[1].avgScore).toBe(84); // 18-36 mg
+    expect(corr.methylphenidateDose[2].avgScore).toBe(86); // 54 mg
+    expect(corr.methylphenidateTiming[1].count).toBe(2); // <= 4h
+
+    const csv = exportSessionsCsv(edited.sessions);
+    expect(csv).toContain('methylphenidate_mg,methylphenidate_h_ago');
+    expect(csv).toContain(',54,2.5,');
   });
 });

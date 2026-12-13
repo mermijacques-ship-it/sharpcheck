@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
-import { computeBaseline, computeCorrelations } from '../engine/scoring';
-import type { BaselineSummary, SessionRecord } from '../types';
+import { computeBaseline, computeCorrelations, formatHoursFrench } from '../engine/scoring';
+import type { BaselineSummary, CheckInData, SessionRecord } from '../types';
 import { SessionSummary } from './SessionSummary';
 
 interface HistoryViewProps {
   sessions: readonly SessionRecord[];
   baseline: BaselineSummary;
+  onUpdateCheckIn: (sessionId: string, checkIn: CheckInData) => void;
 }
 
 type RangeFilter = '7' | '30' | 'all';
 
-export function HistoryView({ sessions, baseline }: HistoryViewProps) {
+export function HistoryView({ sessions, baseline, onUpdateCheckIn }: HistoryViewProps) {
   const [range, setRange] = useState<RangeFilter>('30');
   const [includePractice, setIncludePractice] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -109,6 +110,7 @@ export function HistoryView({ sessions, baseline }: HistoryViewProps) {
         <SessionSummary
           session={selectedSession}
           baseline={selectedBaseline}
+          onUpdateCheckIn={onUpdateCheckIn}
           onClose={() => setSelectedId(null)}
           closeLabel="Fermer ce bilan"
         />
@@ -128,6 +130,8 @@ export function HistoryView({ sessions, baseline }: HistoryViewProps) {
           <CorrelationCard title="Ressenti vs Score réel" buckets={correlations.subjective} />
           <CorrelationCard title="Sommeil vs Score réel" buckets={correlations.sleep} />
           <CorrelationCard title="Caféine vs Score réel" buckets={correlations.caffeine} />
+          <CorrelationCard title="Méthylphénidate (dose)" buckets={correlations.methylphenidateDose} />
+          <CorrelationCard title="Méthylphénidate (délai)" buckets={correlations.methylphenidateTiming} />
         </div>
       </div>
 
@@ -167,6 +171,13 @@ export function HistoryView({ sessions, baseline }: HistoryViewProps) {
                   {s.checkIn && (
                     <span className="muted-sm">
                       Sommeil {s.checkIn.sleepHours.toFixed(1)}h · Ressenti {s.checkIn.subjectiveSharpness}/5
+                      {typeof s.checkIn.methylphenidateMg === 'number' && s.checkIn.methylphenidateMg > 0
+                        ? ` · ${s.checkIn.methylphenidateMg} mg${
+                            typeof s.checkIn.methylphenidateHoursAgo === 'number'
+                              ? ` (${formatHoursFrench(s.checkIn.methylphenidateHoursAgo)})`
+                              : ''
+                          }`
+                        : ''}
                     </span>
                   )}
                 </div>

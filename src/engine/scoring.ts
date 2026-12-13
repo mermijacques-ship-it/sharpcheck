@@ -333,11 +333,21 @@ export function getSharpnessVerdict(
   };
 }
 
+export function formatHoursFrench(hours: number): string {
+  const wholeHours = Math.floor(hours);
+  const mins = Math.round((hours - wholeHours) * 60);
+  if (mins === 0) return `${wholeHours}h`;
+  return `${wholeHours}h${String(mins).padStart(2, '0')}`;
+}
+
 export function computeCorrelations(
   officialSessions: readonly SessionRecord[],
 ): CorrelationReport {
   const withCheckIn = officialSessions.filter(
     (s) => s.mode === 'official' && s.checkIn !== undefined,
+  );
+  const withMph = withCheckIn.filter(
+    (s) => typeof s.checkIn?.methylphenidateMg === 'number',
   );
 
   const avgBucket = (label: string, items: SessionRecord[]): CorrelationBucket => ({
@@ -390,6 +400,49 @@ export function computeCorrelations(
       avgBucket(
         '2+ cafés / thés',
         withCheckIn.filter((s) => (s.checkIn?.caffeine ?? 0) >= 2),
+      ),
+    ],
+    methylphenidateDose: [
+      avgBucket(
+        '0 mg (sans)',
+        withMph.filter((s) => s.checkIn?.methylphenidateMg === 0),
+      ),
+      avgBucket(
+        '18–36 mg',
+        withMph.filter((s) => {
+          const mg = s.checkIn?.methylphenidateMg ?? 0;
+          return mg >= 18 && mg <= 36;
+        }),
+      ),
+      avgBucket(
+        '54 mg (3×18)',
+        withMph.filter((s) => s.checkIn?.methylphenidateMg === 54),
+      ),
+      avgBucket(
+        '72+ mg',
+        withMph.filter((s) => (s.checkIn?.methylphenidateMg ?? 0) >= 72),
+      ),
+    ],
+    methylphenidateTiming: [
+      avgBucket(
+        '0 mg (sans)',
+        withMph.filter((s) => s.checkIn?.methylphenidateMg === 0),
+      ),
+      avgBucket(
+        'Prise ≤ 4h',
+        withMph.filter((s) => {
+          const mg = s.checkIn?.methylphenidateMg ?? 0;
+          const h = s.checkIn?.methylphenidateHoursAgo;
+          return mg > 0 && typeof h === 'number' && h <= 4;
+        }),
+      ),
+      avgBucket(
+        'Prise > 4h',
+        withMph.filter((s) => {
+          const mg = s.checkIn?.methylphenidateMg ?? 0;
+          const h = s.checkIn?.methylphenidateHoursAgo;
+          return mg > 0 && typeof h === 'number' && h > 4;
+        }),
       ),
     ],
   };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type {
   BaselineSummary,
+  CheckInData,
   PracticeDuration,
   SessionRecord,
   TaskId,
@@ -16,6 +17,7 @@ interface TodayViewProps {
   onStartOfficial: () => void;
   onStartPracticeFull: (duration: PracticeDuration) => void;
   onStartPracticeSingle: (taskId: TaskId, duration: PracticeDuration) => void;
+  onUpdateCheckIn: (sessionId: string, checkIn: CheckInData) => void;
 }
 
 export function TodayView({
@@ -26,6 +28,7 @@ export function TodayView({
   onStartOfficial,
   onStartPracticeFull,
   onStartPracticeSingle,
+  onUpdateCheckIn,
 }: TodayViewProps) {
   const [practiceDuration, setPracticeDuration] = useState<PracticeDuration>('short');
   const [showOfficialDetail, setShowOfficialDetail] = useState<boolean>(false);
@@ -44,6 +47,7 @@ export function TodayView({
           <SessionSummary
             session={todayOfficial}
             baseline={baseline}
+            onUpdateCheckIn={onUpdateCheckIn}
             onClose={() => setShowOfficialDetail(false)}
             closeLabel="Replier le détail"
           />

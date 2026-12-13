@@ -8,6 +8,7 @@ import {
   getTodayOfficialSession,
   loadStore,
   saveStore,
+  updateSessionCheckIn,
 } from './engine/storage';
 import type {
   CheckInData,
@@ -67,6 +68,14 @@ export function App() {
     return Math.round(mean(recent.map((s) => s.globalScore)));
   }, [officialSessions]);
 
+  const handleUpdateCheckIn = (sessionId: string, checkIn: CheckInData) => {
+    const next = updateSessionCheckIn(store, sessionId, checkIn);
+    setStore(next);
+    if (flow.kind === 'result' && flow.session.id === sessionId) {
+      setFlow({ kind: 'result', session: { ...flow.session, checkIn } });
+    }
+  };
+
   if (flow.kind === 'running') {
     return (
       <TestRunner
@@ -115,6 +124,7 @@ export function App() {
           <SessionSummary
             session={flow.session}
             baseline={computeBaseline(officialSessions, flow.session.device, flow.session.id)}
+            onUpdateCheckIn={handleUpdateCheckIn}
             onClose={() => {
               setFlow({ kind: 'idle' });
               setActiveTab('today');
@@ -129,6 +139,7 @@ export function App() {
             recentAverage7d={recentAverage7d}
             streak={streak}
             baseline={baseline}
+            onUpdateCheckIn={handleUpdateCheckIn}
             onStartOfficial={() => {
               if (!todayOfficial) {
                 setFlow({ kind: 'checkin' });
@@ -153,7 +164,11 @@ export function App() {
         )}
 
         {flow.kind === 'idle' && activeTab === 'history' && (
-          <HistoryView sessions={store.sessions} baseline={baseline} />
+          <HistoryView
+            sessions={store.sessions}
+            baseline={baseline}
+            onUpdateCheckIn={handleUpdateCheckIn}
+          />
         )}
 
         {flow.kind === 'idle' && activeTab === 'data' && (

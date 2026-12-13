@@ -1,7 +1,12 @@
 import { useState } from 'react';
+import { formatHoursFrench } from '../engine/scoring';
 import type { CheckInData } from '../types';
 
 interface CheckInFormProps {
+  initialData?: CheckInData;
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
   onSubmit: (data: CheckInData) => void;
   onCancel: () => void;
 }
@@ -14,29 +19,51 @@ const SUBJECTIVE_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
   5: '5 · Rasoir',
 };
 
-export function CheckInForm({ onSubmit, onCancel }: CheckInFormProps) {
-  const [sleepHours, setSleepHours] = useState<number>(7.5);
-  const [caffeine, setCaffeine] = useState<0 | 1 | 2>(1);
-  const [subjectiveSharpness, setSubjectiveSharpness] = useState<1 | 2 | 3 | 4 | 5>(3);
-  const [note, setNote] = useState<string>('');
+const MPH_DOSES = [0, 18, 36, 54, 72, 90] as const;
+
+export function CheckInForm({
+  initialData,
+  title = 'Check-in express (15 s)',
+  subtitle = 'Note ton ressenti avant de voir ton score réel pour repérer ce qui influence ta lucidité.',
+  submitLabel = 'Commencer la batterie (~10 min)',
+  onSubmit,
+  onCancel,
+}: CheckInFormProps) {
+  const [sleepHours, setSleepHours] = useState<number>(initialData?.sleepHours ?? 7.5);
+  const [caffeine, setCaffeine] = useState<0 | 1 | 2>(initialData?.caffeine ?? 0);
+  const [methylphenidateMg, setMethylphenidateMg] = useState<number>(
+    initialData?.methylphenidateMg ?? 0,
+  );
+  const [methylphenidateHoursAgo, setMethylphenidateHoursAgo] = useState<number>(
+    initialData?.methylphenidateHoursAgo ?? 2.5,
+  );
+  const [subjectiveSharpness, setSubjectiveSharpness] = useState<1 | 2 | 3 | 4 | 5>(
+    initialData?.subjectiveSharpness ?? 3,
+  );
+  const [note, setNote] = useState<string>(initialData?.note ?? '');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit({
       sleepHours,
       caffeine,
+      methylphenidateMg,
+      methylphenidateHoursAgo:
+        methylphenidateMg > 0 ? methylphenidateHoursAgo : undefined,
       subjectiveSharpness,
       note: note.trim() ? note.trim() : undefined,
     });
   };
 
+  const pillCount = Math.round(methylphenidateMg / 18);
+
   return (
     <div className="panel-elevated">
       <div className="panel-header" style={{ marginBottom: '1rem' }}>
         <div>
-          <h2 className="section-title">Check-in express (15 s)</h2>
+          <h2 className="section-title">{title}</h2>
           <p className="muted-sm" style={{ margin: '0.25rem 0 0' }}>
-            Note ton ressenti avant de voir ton score réel pour repérer ce qui influence ta lucidité.
+            {subtitle}
           </p>
         </div>
       </div>
@@ -87,6 +114,56 @@ export function CheckInForm({ onSubmit, onCancel }: CheckInFormProps) {
         </div>
 
         <div className="field-group">
+          <span className="field-label">
+            <span>Méthylphénidate (comprimés de 18 mg)</span>
+            <span className="mono badge badge-sky">
+              {methylphenidateMg === 0
+                ? '0 mg'
+                : `${methylphenidateMg} mg · ${pillCount}×18 mg`}
+            </span>
+          </span>
+          <div className="segmented" role="group" aria-label="Dose de méthylphénidate">
+            {MPH_DOSES.map((mg) => (
+              <button
+                key={mg}
+                type="button"
+                className={`seg-btn ${methylphenidateMg === mg ? 'is-selected' : ''}`}
+                onClick={() => setMethylphenidateMg(mg)}
+              >
+                {mg === 0 ? '0 mg' : `${mg} mg`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {methylphenidateMg > 0 && (
+          <div className="field-group">
+            <label className="field-label" htmlFor="mph-hours-range">
+              <span>Pris il y a combien de temps ?</span>
+              <span className="mono badge badge-emerald">
+                {formatHoursFrench(methylphenidateHoursAgo)}
+              </span>
+            </label>
+            <input
+              id="mph-hours-range"
+              className="range-input"
+              type="range"
+              min={0.5}
+              max={12}
+              step={0.5}
+              value={methylphenidateHoursAgo}
+              onChange={(e) => setMethylphenidateHoursAgo(parseFloat(e.target.value))}
+            />
+            <div className="muted-sm" style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>0h30</span>
+              <span>4h</span>
+              <span>8h</span>
+              <span>12h</span>
+            </div>
+          </div>
+        )}
+
+        <div className="field-group">
           <span className="field-label">À quel point te sens-tu sharp maintenant ?</span>
           <div className="segmented" role="group" aria-label="Ressenti subjectif">
             {([1, 2, 3, 4, 5] as const).map((level) => (
@@ -122,7 +199,7 @@ export function CheckInForm({ onSubmit, onCancel }: CheckInFormProps) {
             Annuler
           </button>
           <button type="submit" className="btn btn-primary">
-            Commencer la batterie (~10 min)
+            {submitLabel}
           </button>
         </div>
       </form>

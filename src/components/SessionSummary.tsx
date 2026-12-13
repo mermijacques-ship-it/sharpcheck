@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { getSharpnessVerdict } from '../engine/scoring';
-import type { BaselineSummary, DomainScores, SessionRecord } from '../types';
+import { formatHoursFrench, getSharpnessVerdict } from '../engine/scoring';
+import type { BaselineSummary, CheckInData, DomainScores, SessionRecord } from '../types';
+import { CheckInForm } from './CheckInForm';
 
 interface SessionSummaryProps {
   session: SessionRecord;
   baseline: BaselineSummary;
+  onUpdateCheckIn?: (sessionId: string, checkIn: CheckInData) => void;
   onClose?: () => void;
   closeLabel?: string;
 }
@@ -24,10 +26,12 @@ const DOMAIN_META: Array<{
 export function SessionSummary({
   session,
   baseline,
+  onUpdateCheckIn,
   onClose,
   closeLabel = 'Fermer',
 }: SessionSummaryProps) {
   const [showRaw, setShowRaw] = useState(false);
+  const [isEditingCheckIn, setIsEditingCheckIn] = useState(false);
   const verdict = getSharpnessVerdict(session, baseline);
 
   const badgeClass =
@@ -49,6 +53,22 @@ export function SessionSummary({
     hour: '2-digit',
     minute: '2-digit',
   });
+
+  if (isEditingCheckIn && onUpdateCheckIn) {
+    return (
+      <CheckInForm
+        initialData={session.checkIn}
+        title={`Modifier le check-in (${session.dateKey})`}
+        subtitle="Corrige les infos de contexte sans modifier ton score cognitif."
+        submitLabel="Enregistrer les modifications"
+        onCancel={() => setIsEditingCheckIn(false)}
+        onSubmit={(updated) => {
+          onUpdateCheckIn(session.id, updated);
+          setIsEditingCheckIn(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="panel-elevated page-stack">
@@ -113,6 +133,18 @@ export function SessionSummary({
           <span className="badge">
             Caféine : {session.checkIn.caffeine === 0 ? 'Aucune' : session.checkIn.caffeine === 1 ? '1 prise' : '2+ prises'}
           </span>
+          {typeof session.checkIn.methylphenidateMg === 'number' && (
+            <span className="badge badge-sky">
+              Méthylphénidate :{' '}
+              {session.checkIn.methylphenidateMg === 0
+                ? '0 mg'
+                : typeof session.checkIn.methylphenidateHoursAgo === 'number'
+                ? `${session.checkIn.methylphenidateMg} mg (il y a ${formatHoursFrench(
+                    session.checkIn.methylphenidateHoursAgo,
+                  )})`
+                : `${session.checkIn.methylphenidateMg} mg`}
+            </span>
+          )}
           <span className="badge">Ressenti : {session.checkIn.subjectiveSharpness} / 5</span>
           {session.checkIn.note && <span className="badge">Note : « {session.checkIn.note} »</span>}
         </div>
@@ -157,13 +189,25 @@ export function SessionSummary({
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
-          onClick={() => setShowRaw((v) => !v)}
-        >
-          {showRaw ? 'Masquer les métriques brutes' : 'Voir les métriques brutes (ms, erreurs)'}
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => setShowRaw((v) => !v)}
+          >
+            {showRaw ? 'Masquer les métriques brutes' : 'Voir les métriques brutes (ms, erreurs)'}
+          </button>
+
+          {onUpdateCheckIn && (session.checkIn || session.mode === 'official') && (
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => setIsEditingCheckIn(true)}
+            >
+              Modifier le check-in
+            </button>
+          )}
+        </div>
 
         {onClose && (
           <button type="button" className="btn btn-sm btn-primary" onClick={onClose}>

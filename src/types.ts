@@ -9,6 +9,8 @@ export type PracticeDuration = 'short' | 'full';
 export interface CheckInData {
   sleepHours: number;
   caffeine: 0 | 1 | 2;
+  methylphenidateMg?: number;
+  methylphenidateHoursAgo?: number;
   subjectiveSharpness: 1 | 2 | 3 | 4 | 5;
   note?: string;
 }
@@ -133,9 +135,12 @@ export interface CorrelationReport {
   subjective: CorrelationBucket[];
   sleep: CorrelationBucket[];
   caffeine: CorrelationBucket[];
+  methylphenidateDose: CorrelationBucket[];
+  methylphenidateTiming: CorrelationBucket[];
 }
 
 export interface StoreData {
   version: 1;
   sessions: SessionRecord[];
+  appliedMigrations?: string[];
 }
